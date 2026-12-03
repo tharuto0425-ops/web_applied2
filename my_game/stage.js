@@ -1,9 +1,12 @@
-const canvas = document.getElementById("stage");
+const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const floor = { x: 0, y: 320, w: 640, h: 40 };
+const floor = {
+  y: 320,
+  h: 80
+};
 
 function drawStage() {
-  ctx.fillStyle = "#203060";
-  ctx.fillRect(floor.x, floor.y, floor.w, floor.h);
+  ctx.fillStyle = "#2d3748";
+  ctx.fillRect(0, floor.y, canvas.width, floor.h);
 }

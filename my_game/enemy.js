@@ -1,30 +1,48 @@
-function createEnemy(x, vx) {
-  return { x: x, y: floor.y - 32, w: 32, h: 32, vx: vx, alive: true };
-}
+const MAX_ENEMIES = 6;
 
 let enemies = [];
-enemies.push(createEnemy(200, 80));
-enemies.push(createEnemy(380, -120));
-enemies.push(createEnemy(540, 60));
+let spawnTimer = 0;
+let nextSpawn = 2;
 
-const special = createEnemy(300, 80);
-special.type = "unpredictable";
-special.changeTimer = 0;
-special.nextChangeTime = 1 + Math.random() * 2;
-enemies.push(special);
+function createEnemy(x, vx) {
+  return {
+    x: x,
+    y: floor.y - 32,
+    w: 32,
+    h: 32,
+    vx: vx,
+    alive: true
+  };
+}
+
+function resetEnemies() {
+  enemies = [];
+  enemies.push(createEnemy(200, 80));
+  enemies.push(createEnemy(380, -120));
+  enemies.push(createEnemy(540, 60));
+  spawnTimer = 0;
+  nextSpawn = (score < 5) ? (2 + Math.random() * 2) : (1 + Math.random() * 2);
+}
+
+function spawnEnemies(dt) {
+  spawnTimer = spawnTimer + dt;
+  if (spawnTimer >= nextSpawn) {
+    if (enemies.length < MAX_ENEMIES) {
+      if (Math.random() < 0.5) {
+        enemies.push(createEnemy(0, 100));
+      } else {
+        enemies.push(createEnemy(canvas.width - 32, -100));
+      }
+    }
+    spawnTimer = 0;
+    nextSpawn = (score < 5) ? (2 + Math.random() * 2) : (1 + Math.random() * 2);
+  }
+}
 
 function updateEnemies(dt) {
   for (const enemy of enemies) {
-    if (enemy.type === "unpredictable") {
-      enemy.changeTimer = enemy.changeTimer + dt;
-      if (enemy.changeTimer >= enemy.nextChangeTime) {
-        enemy.vx = -enemy.vx;
-        enemy.changeTimer = 0;
-        enemy.nextChangeTime = 1 + Math.random() * 2;
-      }
-    }
-
     enemy.x = enemy.x + enemy.vx * dt;
+
     if (enemy.x < 0) {
       enemy.x = 0;
       enemy.vx = -enemy.vx;
@@ -41,21 +59,18 @@ function collideWithEnemies(prevBottom) {
     if (aabb(player, enemy) && prevBottom <= enemy.y && player.vy > 0) {
       enemy.alive = false;
       player.vy = -JUMP_SPEED / 2;
+      score = score + 1;
+    } else if (aabb(player, enemy) && player.hitTimer <= 0) {
+      player.hp = player.hp - 1;
+      player.hitTimer = HIT_TIME;
     }
   }
   enemies = enemies.filter((enemy) => enemy.alive);
 }
 
 function drawEnemies() {
+  ctx.fillStyle = "#4ecdc4";
   for (const enemy of enemies) {
-    if (enemy.type === "unpredictable") {
-      ctx.fillStyle = "#a29bfe";
-    } else {
-      ctx.fillStyle = "#ff6b6b";
-    }
     ctx.fillRect(enemy.x, enemy.y, enemy.w, enemy.h);
   }
-  ctx.fillStyle = "#e8eeff";
-  ctx.font = "14px monospace";
-  ctx.fillText("敵 = " + enemies.length, 10, 40);
 }

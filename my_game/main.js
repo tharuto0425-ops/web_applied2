@@ -1,24 +1,114 @@
+let gameState = "title";
+let score = 0;
+
+function resetGame() {
+  resetPlayer();
+  resetEnemies();
+  score = 0;
+}
+
+function startGame() {
+  resetGame();
+  gameState = "play";
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Enter" && (gameState === "title" || gameState === "gameover")) {
+    startGame();
+  }
+  if (e.code === "KeyP") {
+    if (gameState === "play") {
+      gameState = "pause";
+    } else if (gameState === "pause") {
+      gameState = "play";
+    }
+  }
+});
+
+canvas.addEventListener("pointerdown", () => {
+  if (gameState === "title" || gameState === "gameover") {
+    startGame();
+  }
+});
+
 function update(dt) {
+  if (gameState !== "play") {
+    return;
+  }
+
   const prevBottom = player.y + player.h;
+
   updatePlayer(dt);
+  spawnEnemies(dt);
   updateEnemies(dt);
+
+  if (player.y + player.h >= floor.y) {
+    player.y = floor.y - player.h;
+    player.vy = 0;
+    player.isGrounded = true;
+    player.jumpsLeft = MAX_JUMPS;
+  }
+
   collideWithEnemies(prevBottom);
+
+  if (player.hp <= 0) {
+    gameState = "gameover";
+  }
+}
+
+function drawMessage(text, sub) {
+  ctx.fillStyle = "#e8eeff";
+  ctx.textAlign = "center";
+  ctx.font = "32px sans-serif";
+  ctx.fillText(text, canvas.width / 2, 150);
+  ctx.font = "16px sans-serif";
+  ctx.fillText(sub, canvas.width / 2, 190);
+  ctx.textAlign = "left";
+  ctx.font = "14px monospace";
+}
+
+function drawHud() {
+  ctx.fillStyle = "#e8eeff";
+  ctx.fillText("SCORE " + score, 500, 20);
+  ctx.strokeStyle = "#e8eeff";
+  ctx.strokeRect(500, 30, 120, 12);
+  ctx.fillStyle = "#7ef5e1";
+  ctx.fillRect(500, 30, (120 * player.hp) / MAX_HP, 12);
 }
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawStage();
+
+  if (gameState === "title") {
+    drawMessage("ジャンプジャンプ", "Enter かクリックで始める");
+    drawAim();
+    return;
+  }
+
   drawEnemies();
   drawPlayer();
+  drawHud();
+
+  if (gameState === "pause") {
+    drawMessage("PAUSE", "P でつづける");
+  }
+
+  if (gameState === "gameover") {
+    drawMessage("GAME OVER", "Enter かクリックでもう一度");
+  }
+
+  drawAim();
 }
 
-let last = performance.now();
+let lastTime = performance.now();
+function loop(currentTime) {
+  const dt = (currentTime - lastTime) / 1000;
+  lastTime = currentTime;
 
-function loop(now) {
-  const dt = Math.min((now - last) / 1000, 0.033);
-  last = now;
   update(dt);
   draw();
+
   requestAnimationFrame(loop);
 }
 
